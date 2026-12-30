@@ -1,0 +1,24 @@
+name: ssh-run
+on:
+  workflow_dispatch:
+    inputs:
+      cmd_b64:
+        required: true
+        type: string
+jobs:
+  ssh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: run
+        shell: bash
+        env:
+          ALA_KEY: ${{ secrets.ALA_LAN_KEY }}
+          ALA_HOST: us-dal03.altare.global
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$ALA_KEY" > ~/.ssh/k && chmod 600 ~/.ssh/k
+          echo "${{ github.event.inputs.cmd_b64 }}" | base64 -d > /tmp/c.sh
+          echo "===BEGIN==="
+          ssh -i ~/.ssh/k -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=25 -p 31936 root@"$ALA_HOST" "bash -s" < /tmp/c.sh
+          echo "===END==="
